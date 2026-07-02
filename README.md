@@ -2,6 +2,8 @@
 
 Windows 便携式文件夹穿透合并工具。
 
+宣传页：<https://chenbaihe660-alt.github.io/FolderPierceMergePortable/>
+
 ## 功能
 
 - 把文件夹 A 里的所有内容递归合并到文件夹 B。

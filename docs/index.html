@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文件夹穿透合并 - Windows 便携工具</title>
+  <meta name="description" content="Windows 便携式文件夹穿透合并工具：同名文件夹递归合并，同名文件自动改名保留，确认一次完成全部层级。">
+  <meta property="og:title" content="文件夹穿透合并">
+  <meta property="og:description" content="同名文件夹递归合并，同名文件自动改名保留，适合整理备份、资料迁移和多层目录归档。">
+  <meta property="og:image" content="assets/hero-folder-merge.png">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18302f;
+      --muted: #5f6f6c;
+      --line: #d9e3df;
+      --paper: #fbfdfb;
+      --soft: #eef7f0;
+      --green: #40a85d;
+      --teal: #1f918e;
+      --blue: #2d7fc4;
+      --white: #ffffff;
+      --shadow: 0 20px 60px rgba(26, 67, 57, .14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+
+    a { color: inherit; }
+
+    .shell {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: rgba(251, 253, 251, .9);
+      border-bottom: 1px solid rgba(217, 227, 223, .8);
+      backdrop-filter: blur(16px);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 64px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    .mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--green), var(--teal));
+      box-shadow: inset 0 -8px 18px rgba(0, 0, 0, .12);
+      position: relative;
+    }
+
+    .mark:before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 8px;
+      width: 16px;
+      height: 11px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, .9);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--white);
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn.primary {
+      border-color: transparent;
+      background: var(--green);
+      color: var(--white);
+    }
+
+    .hero {
+      min-height: calc(100vh - 64px);
+      display: grid;
+      grid-template-columns: minmax(320px, .88fr) minmax(360px, 1.12fr);
+      align-items: center;
+      gap: 42px;
+      padding: 54px 0 72px;
+    }
+
+    .hero-copy {
+      position: relative;
+      z-index: 2;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px solid #b9d7c3;
+      border-radius: 6px;
+      background: #f3fbf5;
+      color: #26643c;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(38px, 7vw, 76px);
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 22px 0 0;
+      max-width: 620px;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 32px;
+    }
+
+    .trust {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 34px;
+      max-width: 620px;
+    }
+
+    .trust span {
+      border-left: 3px solid var(--green);
+      padding: 4px 0 4px 11px;
+      color: #314744;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .hero-media {
+      margin: 0;
+      min-width: 0;
+    }
+
+    .hero-media img {
+      width: 100%;
+      display: block;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    section {
+      padding: 78px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-head {
+      max-width: 760px;
+      margin-bottom: 34px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.18;
+      letter-spacing: 0;
+    }
+
+    .section-head p {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.7;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .feature {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 22px;
+      min-height: 190px;
+    }
+
+    .feature strong {
+      display: block;
+      font-size: 19px;
+      margin-bottom: 12px;
+    }
+
+    .feature p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      counter-reset: step;
+    }
+
+    .step {
+      background: var(--soft);
+      border: 1px solid #cfe4d5;
+      border-radius: 8px;
+      padding: 20px;
+      min-height: 150px;
+      position: relative;
+    }
+
+    .step:before {
+      counter-increment: step;
+      content: counter(step);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--green);
+      color: var(--white);
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .step p {
+      margin: 0;
+      color: #334a46;
+      line-height: 1.65;
+      font-weight: 700;
+    }
+
+    .compare {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      display: table;
+    }
+
+    .compare th,
+    .compare td {
+      text-align: left;
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      line-height: 1.65;
+    }
+
+    .compare th {
+      background: #eef7f8;
+      font-size: 16px;
+    }
+
+    .compare tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .download {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+      padding: 30px;
+      border: 1px solid #bfdcca;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f5fbf7, #eff9f8);
+    }
+
+    .download h2 {
+      font-size: 30px;
+    }
+
+    .download p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    footer {
+      padding: 34px 0 46px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        padding-top: 38px;
+      }
+
+      .hero-media {
+        order: -1;
+      }
+
+      .grid,
+      .steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .download {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shell {
+        width: min(100% - 28px, 1120px);
+      }
+
+      nav {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 14px 0;
+      }
+
+      .nav-actions,
+      .hero-actions {
+        width: 100%;
+      }
+
+      .btn {
+        flex: 1;
+      }
+
+      .trust,
+      .grid,
+      .steps {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 42px;
+      }
+
+      .lead {
+        font-size: 18px;
+      }
+
+      section {
+        padding: 56px 0;
+      }
+
+      .compare {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="shell" aria-label="主导航">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>文件夹穿透合并</div>
+      <div class="nav-actions">
+        <a class="btn" href="https://github.com/chenbaihe660-alt/FolderPierceMergePortable">查看源码</a>
+        <a class="btn primary" href="https://github.com/chenbaihe660-alt/FolderPierceMergePortable/raw/main/FolderPierceMerge.exe">下载 EXE</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="shell hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Windows 便携工具</span>
+        <h1>文件夹穿透合并</h1>
+        <p class="lead">把文件夹 A 的内容合并到文件夹 B：同名文件夹继续向下穿透，同名文件自动改名保留。确认一次，递归完成，不让资料在整理和迁移中丢失。</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="https://github.com/chenbaihe660-alt/FolderPierceMergePortable/raw/main/FolderPierceMerge.exe">立即下载</a>
+          <a class="btn" href="https://github.com/chenbaihe660-alt/FolderPierceMergePortable">打开 GitHub 项目</a>
+        </div>
+        <div class="trust" aria-label="核心特性">
+          <span>递归穿透合并</span>
+          <span>同名文件保留两份</span>
+          <span>便携免安装</span>
+        </div>
+      </div>
+      <figure class="hero-media">
+        <img src="assets/hero-folder-merge.png" alt="两个文件夹树递归合并到一个完整文件夹的示意图">
+      </figure>
+    </div>
+
+    <section>
+      <div class="shell">
+        <div class="section-head">
+          <h2>为整理备份和资料迁移准备</h2>
+          <p>它不试图替换 Windows 资源管理器，而是提供一个更确定的合并入口：先看冲突，再确认一次，然后让程序把每一层目录处理到底。</p>
+        </div>
+        <div class="grid">
+          <article class="feature">
+            <strong>同名文件夹继续合并</strong>
+            <p>遇到同名文件夹时不会整包替换，也不会直接跳过，而是进入下一层继续合并。</p>
+          </article>
+          <article class="feature">
+            <strong>文件冲突自动改名</strong>
+            <p>内容不同的同名文件会生成“合并副本”，原文件和新文件都保留。</p>
+          </article>
+          <article class="feature">
+            <strong>确认一次完成全部层级</strong>
+            <p>开始前汇总同名文件夹和同名文件数量，本次操作不再反复弹窗。</p>
+          </article>
+          <article class="feature">
+            <strong>复制和移动都支持</strong>
+            <p>可以保留来源，也可以把来源内容移动到目标文件夹。</p>
+          </article>
+          <article class="feature">
+            <strong>托盘后台运行</strong>
+            <p>关闭主窗口后可转入后台，适合经常整理文件的人长期使用。</p>
+          </article>
+          <article class="feature">
+            <strong>右键菜单入口</strong>
+            <p>安装右键入口后，可以从资源管理器发起穿透合并。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="shell">
+        <div class="section-head">
+          <h2>四步完成</h2>
+          <p>面向普通 Windows 用户，不需要命令行，也不需要复杂同步规则。</p>
+        </div>
+        <div class="steps">
+          <div class="step"><p>选择来源文件夹 A。</p></div>
+          <div class="step"><p>选择目标文件夹 B。</p></div>
+          <div class="step"><p>选择复制合并或移动合并。</p></div>
+          <div class="step"><p>确认一次，自动处理所有层级。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="shell">
+        <div class="section-head">
+          <h2>和常见方式有什么不同</h2>
+          <p>重点不是“同步所有东西”，而是“无丢失地把两批目录合到一起”。</p>
+        </div>
+        <table class="compare">
+          <thead>
+            <tr>
+              <th>场景</th>
+              <th>普通复制体验</th>
+              <th>文件夹穿透合并</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>同名文件夹</td>
+              <td>用户容易误以为会替换或跳过，需要反复确认。</td>
+              <td>继续进入下一层，递归合并到底。</td>
+            </tr>
+            <tr>
+              <td>同名文件</td>
+              <td>常见选择是替换、跳过或逐个判断。</td>
+              <td>内容不同自动改名保留，内容相同自动跳过。</td>
+            </tr>
+            <tr>
+              <td>多层备份目录</td>
+              <td>冲突多时很难确认最终结果。</td>
+              <td>开始前预览冲突数量，确认后统一处理。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="shell">
+        <div class="download">
+          <div>
+            <h2>下载便携版</h2>
+            <p>当前版本为 Windows 桌面 EXE，已包含核心合并逻辑、托盘入口、右键菜单安装脚本和开机启动脚本。</p>
+          </div>
+          <a class="btn primary" href="https://github.com/chenbaihe660-alt/FolderPierceMergePortable/raw/main/FolderPierceMerge.exe">下载 FolderPierceMerge.exe</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell">© 2026 FolderPierceMergePortable. 开源项目，托管于 GitHub。</div>
+  </footer>
+</body>
+</html>
