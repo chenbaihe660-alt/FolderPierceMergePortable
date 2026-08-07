@@ -37,9 +37,29 @@ namespace FolderPierceMerge
                         MergeRunner.RunContentsSilent(args[1], args[2], MergeMode.Copy);
                         return;
                     }
+                    if (command == "--silent-copy-contents-skip" && args.Length >= 3)
+                    {
+                        MergeRunner.RunContentsSilent(args[1], args[2], MergeMode.Copy, FileConflictPolicy.Skip);
+                        return;
+                    }
+                    if (command == "--silent-copy-contents-replace" && args.Length >= 3)
+                    {
+                        MergeRunner.RunContentsSilent(args[1], args[2], MergeMode.Copy, FileConflictPolicy.Replace);
+                        return;
+                    }
                     if (command == "--silent-move-contents" && args.Length >= 3)
                     {
                         MergeRunner.RunContentsSilent(args[1], args[2], MergeMode.Move);
+                        return;
+                    }
+                    if (command == "--silent-move-contents-skip" && args.Length >= 3)
+                    {
+                        MergeRunner.RunContentsSilent(args[1], args[2], MergeMode.Move, FileConflictPolicy.Skip);
+                        return;
+                    }
+                    if (command == "--silent-move-contents-replace" && args.Length >= 3)
+                    {
+                        MergeRunner.RunContentsSilent(args[1], args[2], MergeMode.Move, FileConflictPolicy.Replace);
                         return;
                     }
                     if (command == "--pick-target" && args.Length >= 2)
@@ -333,6 +353,13 @@ namespace FolderPierceMerge
         Move
     }
 
+    internal enum FileConflictPolicy
+    {
+        Rename,
+        Skip,
+        Replace
+    }
+
     internal sealed class MergeStats
     {
         public int DirectoriesCreated;
@@ -340,13 +367,96 @@ namespace FolderPierceMerge
         public int FilesCopied;
         public int FilesMoved;
         public int FilesRenamed;
+        public int FilesReplaced;
+        public int FilesSkippedConflicting;
         public int FilesSkippedIdentical;
         public long BytesProcessed;
 
         public override string ToString()
         {
-            return string.Format("完成：新建文件夹 {0} 个，穿透合并文件夹 {1} 个，复制文件 {2} 个，移动文件 {3} 个，冲突改名保留 {4} 个，相同文件跳过 {5} 个。",
-                DirectoriesCreated, DirectoriesMerged, FilesCopied, FilesMoved, FilesRenamed, FilesSkippedIdentical);
+            return string.Format("完成：新建文件夹 {0} 个，穿透合并文件夹 {1} 个，复制文件 {2} 个，移动文件 {3} 个，冲突改名保留 {4} 个，冲突替换 {5} 个，冲突跳过 {6} 个，相同文件跳过 {7} 个。",
+                DirectoriesCreated, DirectoriesMerged, FilesCopied, FilesMoved, FilesRenamed, FilesReplaced, FilesSkippedConflicting, FilesSkippedIdentical);
+        }
+    }
+
+    internal sealed class ConflictChoiceForm : Form
+    {
+        private readonly RadioButton renameRadio;
+        private readonly RadioButton skipRadio;
+        private readonly RadioButton replaceRadio;
+
+        public FileConflictPolicy SelectedFileConflictPolicy
+        {
+            get
+            {
+                if (skipRadio.Checked) return FileConflictPolicy.Skip;
+                if (replaceRadio.Checked) return FileConflictPolicy.Replace;
+                return FileConflictPolicy.Rename;
+            }
+        }
+
+        public ConflictChoiceForm(MergePreview preview, int sourceCount, string targetRoot)
+        {
+            Text = Program.AppName;
+            Width = 560;
+            Height = 390;
+            StartPosition = FormStartPosition.CenterParent;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            Font = new Font("Microsoft YaHei UI", 9F);
+
+            var icon = new PictureBox { Left = 22, Top = 26, Width = 36, Height = 36, Image = SystemIcons.Question.ToBitmap(), SizeMode = PictureBoxSizeMode.StretchImage };
+            var title = new Label { Left = 70, Top = 22, Width = 450, Height = 28, Text = "将执行穿透合并", Font = new Font(Font, FontStyle.Bold) };
+            var summary = new Label
+            {
+                Left = 70,
+                Top = 52,
+                Width = 450,
+                Height = 92,
+                Text = string.Format("来源数量：{0}\r\n目标：{1}\r\n同名文件夹：{2} 个，将继续向下合并。\r\n同名文件：{3} 个，请选择处理方式。",
+                    sourceCount, targetRoot, preview.ExistingDirectories, preview.FileNameConflicts)
+            };
+
+            var folderLabel = new Label
+            {
+                Left = 28,
+                Top = 156,
+                Width = 492,
+                Height = 34,
+                Text = "同名文件夹处理：穿透合并里面的内容。"
+            };
+
+            var group = new GroupBox { Left = 28, Top = 196, Width = 492, Height = 104, Text = "同名文件处理" };
+            renameRadio = new RadioButton { Left = 16, Top = 24, Width = 440, Height = 22, Text = "自动命名保存两份（推荐，不覆盖任何文件）", Checked = true };
+            skipRadio = new RadioButton { Left = 16, Top = 50, Width = 440, Height = 22, Text = "跳过来源文件，保留目标文件" };
+            replaceRadio = new RadioButton { Left = 16, Top = 76, Width = 440, Height = 22, Text = "替换目标文件（目标同名文件会被覆盖）" };
+            group.Controls.Add(renameRadio);
+            group.Controls.Add(skipRadio);
+            group.Controls.Add(replaceRadio);
+
+            var note = new Label
+            {
+                Left = 28,
+                Top = 306,
+                Width = 492,
+                Height = 22,
+                Text = "确认后，本次所有层级只提示一次。"
+            };
+
+            var okButton = new Button { Left = 316, Top = 330, Width = 90, Height = 30, Text = "确定", DialogResult = DialogResult.OK };
+            var cancelButton = new Button { Left = 420, Top = 330, Width = 90, Height = 30, Text = "取消", DialogResult = DialogResult.Cancel };
+            AcceptButton = okButton;
+            CancelButton = cancelButton;
+
+            Controls.Add(icon);
+            Controls.Add(title);
+            Controls.Add(summary);
+            Controls.Add(folderLabel);
+            Controls.Add(group);
+            Controls.Add(note);
+            Controls.Add(okButton);
+            Controls.Add(cancelButton);
         }
     }
 
@@ -359,17 +469,22 @@ namespace FolderPierceMerge
 
         public static MergeStats RunContentsSilent(string sourceRoot, string targetRoot, MergeMode mode)
         {
+            return RunContentsSilent(sourceRoot, targetRoot, mode, FileConflictPolicy.Rename);
+        }
+
+        public static MergeStats RunContentsSilent(string sourceRoot, string targetRoot, MergeMode mode, FileConflictPolicy fileConflictPolicy)
+        {
             var stats = new MergeStats();
             foreach (var source in GetChildItems(sourceRoot))
             {
                 if (Directory.Exists(source))
                 {
                     var dest = Path.Combine(targetRoot, Path.GetFileName(source.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
-                    MergeDirectory(source, dest, mode, stats, null);
+                    MergeDirectory(source, dest, mode, fileConflictPolicy, stats, null);
                 }
                 else if (File.Exists(source))
                 {
-                    MergeFile(source, Path.Combine(targetRoot, Path.GetFileName(source)), mode, stats, null);
+                    MergeFile(source, Path.Combine(targetRoot, Path.GetFileName(source)), mode, fileConflictPolicy, stats, null);
                 }
             }
             return stats;
@@ -385,12 +500,16 @@ namespace FolderPierceMerge
                 message.AppendLine("来源数量：" + sources.Length);
                 message.AppendLine("目标：" + targetRoot);
                 message.AppendLine("同名文件夹：" + preview.ExistingDirectories + " 个，将继续向下合并。");
-                message.AppendLine("同名文件：" + preview.FileNameConflicts + " 个，将自动改名保留两份。");
+                message.AppendLine("同名文件：" + preview.FileNameConflicts + " 个，请选择处理方式。");
                 message.AppendLine();
                 message.AppendLine("确认后，本次所有层级只提示一次。");
 
-                var confirm = MessageBox.Show(message.ToString(), Program.AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
-                if (confirm != DialogResult.OK) return "用户取消合并。";
+                FileConflictPolicy fileConflictPolicy;
+                using (var conflictForm = new ConflictChoiceForm(preview, sources.Length, targetRoot))
+                {
+                    if (conflictForm.ShowDialog() != DialogResult.OK) return "用户取消合并。";
+                    fileConflictPolicy = conflictForm.SelectedFileConflictPolicy;
+                }
 
                 using (var progress = new ProgressForm())
                 {
@@ -403,11 +522,11 @@ namespace FolderPierceMerge
                         if (Directory.Exists(source))
                         {
                             var dest = Path.Combine(targetRoot, Path.GetFileName(source.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
-                            MergeDirectory(source, dest, mode, stats, progress);
+                            MergeDirectory(source, dest, mode, fileConflictPolicy, stats, progress);
                         }
                         else if (File.Exists(source))
                         {
-                            MergeFile(source, Path.Combine(targetRoot, Path.GetFileName(source)), mode, stats, progress);
+                            MergeFile(source, Path.Combine(targetRoot, Path.GetFileName(source)), mode, fileConflictPolicy, stats, progress);
                         }
                     }
 
@@ -432,7 +551,7 @@ namespace FolderPierceMerge
             return items.ToArray();
         }
 
-        private static void MergeDirectory(string sourceDir, string destDir, MergeMode mode, MergeStats stats, ProgressForm progress)
+        private static void MergeDirectory(string sourceDir, string destDir, MergeMode mode, FileConflictPolicy fileConflictPolicy, MergeStats stats, ProgressForm progress)
         {
             if (progress != null) progress.SetStatus(sourceDir);
 
@@ -451,12 +570,12 @@ namespace FolderPierceMerge
 
             foreach (var dir in Directory.GetDirectories(sourceDir))
             {
-                MergeDirectory(dir, Path.Combine(destDir, Path.GetFileName(dir)), mode, stats, progress);
+                MergeDirectory(dir, Path.Combine(destDir, Path.GetFileName(dir)), mode, fileConflictPolicy, stats, progress);
             }
 
             foreach (var file in Directory.GetFiles(sourceDir))
             {
-                MergeFile(file, Path.Combine(destDir, Path.GetFileName(file)), mode, stats, progress);
+                MergeFile(file, Path.Combine(destDir, Path.GetFileName(file)), mode, fileConflictPolicy, stats, progress);
             }
 
             if (mode == MergeMode.Move)
@@ -465,7 +584,7 @@ namespace FolderPierceMerge
             }
         }
 
-        private static void MergeFile(string sourceFile, string intendedDest, MergeMode mode, MergeStats stats, ProgressForm progress)
+        private static void MergeFile(string sourceFile, string intendedDest, MergeMode mode, FileConflictPolicy fileConflictPolicy, MergeStats stats, ProgressForm progress)
         {
             if (progress != null) progress.SetStatus(sourceFile);
             var finalDest = intendedDest;
@@ -476,6 +595,18 @@ namespace FolderPierceMerge
                 {
                     stats.FilesSkippedIdentical++;
                     if (mode == MergeMode.Move) TryDeleteFile(sourceFile);
+                    return;
+                }
+
+                if (fileConflictPolicy == FileConflictPolicy.Skip)
+                {
+                    stats.FilesSkippedConflicting++;
+                    return;
+                }
+
+                if (fileConflictPolicy == FileConflictPolicy.Replace)
+                {
+                    ReplaceFile(sourceFile, finalDest, mode, stats);
                     return;
                 }
 
@@ -498,6 +629,24 @@ namespace FolderPierceMerge
             }
 
             stats.BytesProcessed += new FileInfo(finalDest).Length;
+        }
+
+        private static void ReplaceFile(string sourceFile, string destFile, MergeMode mode, MergeStats stats)
+        {
+            if (mode == MergeMode.Move)
+            {
+                File.Delete(destFile);
+                File.Move(sourceFile, destFile);
+                stats.FilesMoved++;
+            }
+            else
+            {
+                File.Copy(sourceFile, destFile, true);
+                stats.FilesCopied++;
+            }
+
+            stats.FilesReplaced++;
+            stats.BytesProcessed += new FileInfo(destFile).Length;
         }
 
         private static string BuildNonConflictingPath(string path)

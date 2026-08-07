@@ -3,6 +3,7 @@ obj/
 dist/
 test-work/
 real-test/
+conflict-policy-test-*/
 *.user
 *.suo
 *.log
